@@ -1,0 +1,1 @@
+rev = lambda s: s[::-1]
