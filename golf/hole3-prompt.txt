@@ -1,0 +1,1 @@
+minimumpython nobackticks oneliner line_stats(path) opens file, returns tuple(linecount,totalwordcount,longestlinelength)

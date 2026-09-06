@@ -1,1 +1,1 @@
-generate min python code, no backticks, for rev(s)
+only minimumpython nobackticks rev(s)

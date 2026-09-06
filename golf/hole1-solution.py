@@ -1,1 +1,1 @@
-rev = lambda s: s[::-1]
+rev=lambda s:s[::-1]
