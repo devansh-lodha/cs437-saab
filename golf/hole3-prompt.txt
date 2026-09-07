@@ -1,0 +1,1 @@
+pynobackticks: def line_stats(p): (len(splitlines), words, max_line_len) of open(p).read()

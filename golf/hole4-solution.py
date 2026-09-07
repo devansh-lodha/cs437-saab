@@ -1,0 +1,1 @@
+parse_config=lambda t: {k.strip(): (int(v.strip()) if v.strip().isdigit() else v.strip()) for line in t.splitlines() if line.strip() and not line.strip().startswith('#') for k, v in [line.split(':', 1)]}

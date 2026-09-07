@@ -1,0 +1,1 @@
+pynobackticks parse_config=lambda t: dict of k:v lines. Skip empty/#, strip k,v, split first colon, int if digits else str
