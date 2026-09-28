@@ -1,1 +1,1 @@
-minimumpython nobackticks oneliner line_stats(path) opens file, returns tuple(linecount,totalwordcount,longestlinelength)
+pynobackticks: def line_stats(p): (len(splitlines), words, max_line_len) of open(p).read()

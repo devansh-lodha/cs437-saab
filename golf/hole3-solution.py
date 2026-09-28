@@ -1,1 +1,1 @@
-def line_stats(p): return (sum(1 for _ in open(p)), sum(len(l.split()) for l in open(p)), max((len(l) for l in open(p)), default=0))
+line_stats=lambda p: (lambda s: (len(s.splitlines()), len(s.split()), max(map(len, s.splitlines()), default=0)))(open(p).read())

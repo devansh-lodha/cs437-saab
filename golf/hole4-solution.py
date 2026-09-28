@@ -1,15 +1,1 @@
-def parse_config(text):
-    result = {}
-    for line in text.splitlines():
-        line = line.strip()
-        if not line or line.startswith('#'):
-            continue
-        if ':' not in line:
-            continue
-        key, val = line.split(':', 1)
-        key = key.strip()
-        val = val.strip()
-        if val.isdigit():
-            val = int(val)
-        result[key] = val
-    return result
+parse_config=lambda t: {k.strip(): (int(v.strip()) if v.strip().isdigit() else v.strip()) for line in t.splitlines() if line.strip() and not line.strip().startswith('#') for k, v in [line.split(':', 1)]}

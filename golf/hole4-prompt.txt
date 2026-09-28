@@ -1,1 +1,1 @@
-minimumpython nobackticks parse_config(text) returns dict, skip blank lines and lines starting with hash, split each line on first colon only, strip key and value, cast value to int if alldigits else keep string
+pynobackticks parse_config=lambda t: dict of k:v lines. Skip empty/#, strip k,v, split first colon, int if digits else str

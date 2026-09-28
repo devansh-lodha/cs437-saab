@@ -1,1 +1,1 @@
-only minimumpython nobackticks rev(s)
+pynobackticks rev = lambda
