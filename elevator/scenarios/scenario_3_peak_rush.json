@@ -1,0 +1,18 @@
+{
+  "description": "Tests heavy peak rush traffic verifying directional persistence, fair queueing, and zero passenger starvation.",
+  "floors": 15,
+  "elevators": 4,
+  "events": [
+    {"t": 0, "type": "call", "floor": 0, "dir": "up"},
+    {"t": 0, "type": "press", "elevator": 0, "floor": 12},
+    {"t": 2, "type": "call", "floor": 14, "dir": "down"},
+    {"t": 3, "type": "press", "elevator": 1, "floor": 8},
+    {"t": 5, "type": "call", "floor": 7, "dir": "up"},
+    {"t": 8, "type": "call", "floor": 10, "dir": "down"},
+    {"t": 12, "type": "press", "elevator": 2, "floor": 4},
+    {"t": 15, "type": "call", "floor": 3, "dir": "up"},
+    {"t": 20, "type": "press", "elevator": 3, "floor": 14},
+    {"t": 25, "type": "call", "floor": 1, "dir": "up"},
+    {"t": 30, "type": "call", "floor": 13, "dir": "down"}
+  ]
+}

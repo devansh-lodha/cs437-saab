@@ -1,0 +1,6 @@
+{"t": 0, "event": "light_on", "button": "press", "elevator": 0, "floor": 2}
+{"t": 0, "elevator": 0, "floor": 0, "dir": "idle", "event": "door_open"}
+{"t": 4, "elevator": 0, "floor": 2, "dir": "idle", "event": "arrive"}
+{"t": 4, "elevator": 0, "floor": 2, "dir": "idle", "event": "door_open"}
+{"t": 4, "event": "light_off", "button": "press", "elevator": 0, "floor": 2}
+{"t": 7, "elevator": 0, "floor": 2, "dir": "idle", "event": "door_close"}

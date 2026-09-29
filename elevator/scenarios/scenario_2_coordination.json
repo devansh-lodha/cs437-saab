@@ -1,0 +1,13 @@
+{
+  "description": "Tests multi-lift bank coordination, optimal ETA hall call dispatching without duplicate answering across 3 lifts.",
+  "floors": 10,
+  "elevators": 3,
+  "events": [
+    {"t": 0, "type": "call", "floor": 8, "dir": "down"},
+    {"t": 0, "type": "call", "floor": 3, "dir": "up"},
+    {"t": 2, "type": "press", "elevator": 0, "floor": 5},
+    {"t": 4, "type": "call", "floor": 6, "dir": "down"},
+    {"t": 10, "type": "call", "floor": 1, "dir": "up"},
+    {"t": 12, "type": "press", "elevator": 1, "floor": 9}
+  ]
+}

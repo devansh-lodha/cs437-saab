@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elevator Bank Control & Simulation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <h1>Elevator Bank Simulation</h1>
+      <span class="status-badge" id="sim-status">Idle</span>
+    </div>
+    
+    <div class="controls-panel">
+      <div class="control-group">
+        <label for="scenario-select">Scenario:</label>
+        <select id="scenario-select">
+          <option value="">Loading scenarios...</option>
+        </select>
+      </div>
+
+      <div class="control-buttons">
+        <button id="btn-load-play" class="btn primary">Play</button>
+        <button id="btn-pause" class="btn" disabled>Pause</button>
+        <button id="btn-step" class="btn" disabled>Step</button>
+        <button id="btn-reset" class="btn">Reset</button>
+      </div>
+
+      <div class="control-group">
+        <label for="speed-select">Speed:</label>
+        <select id="speed-select">
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="2">2.0x</option>
+          <option value="5">5.0x</option>
+          <option value="10">10x</option>
+          <option value="50">Fast (Instant)</option>
+        </select>
+      </div>
+
+      <div class="clock-display">
+        <span class="clock-label">Sim Time</span>
+        <span class="clock-value" id="clock-val">0.0s</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="metrics-banner" id="metrics-banner">
+    <div class="metric-item">
+      <span class="metric-label">Floors</span>
+      <span class="metric-val" id="metric-floors">-</span>
+    </div>
+    <div class="metric-item">
+      <span class="metric-label">Lifts</span>
+      <span class="metric-val" id="metric-lifts">-</span>
+    </div>
+    <div class="metric-item">
+      <span class="metric-label">Events</span>
+      <span class="metric-val" id="metric-events">-</span>
+    </div>
+    <div class="metric-item">
+      <span class="metric-label">Avg Wait Time</span>
+      <span class="metric-val" id="metric-avg-wait">-</span>
+    </div>
+    <div class="metric-item">
+      <span class="metric-label">Max Wait Time</span>
+      <span class="metric-val" id="metric-max-wait">-</span>
+    </div>
+  </div>
+
+  <main class="dashboard-grid">
+    <section class="shaft-section">
+      <div class="section-header">
+        <h2>Building Shaft Cross-Section</h2>
+      </div>
+      <div class="building-container" id="building-container">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </section>
+
+    <aside class="side-panel">
+      <section class="car-panels-section">
+        <div class="section-header">
+          <h2>Elevator Cabins Inside View</h2>
+        </div>
+        <div class="car-panels-container" id="car-panels-container">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+      </section>
+
+      <section class="log-section">
+        <div class="section-header">
+          <h2>Event Log Stream</h2>
+          <span class="log-counter" id="log-counter">0 events</span>
+        </div>
+        <div class="log-feed" id="log-feed">
+          <!-- Log rows appended dynamically -->
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

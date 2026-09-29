@@ -1,0 +1,11 @@
+{
+  "description": "Tests basic single-lift sequential car calls, door dwell timing, manual door close, and idle transitions.",
+  "floors": 6,
+  "elevators": 1,
+  "events": [
+    {"t": 0, "type": "press", "elevator": 0, "floor": 2},
+    {"t": 1, "type": "press", "elevator": 0, "floor": 4},
+    {"t": 8, "type": "close", "elevator": 0},
+    {"t": 10, "type": "call", "floor": 1, "dir": "down"}
+  ]
+}
