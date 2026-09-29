@@ -1,0 +1,15 @@
+{
+  "description": "Tests door manual close override, idle door open, redundant button presses, and door timing extension.",
+  "floors": 6,
+  "elevators": 2,
+  "events": [
+    {"t": 0, "type": "open", "elevator": 0},
+    {"t": 1, "type": "close", "elevator": 0},
+    {"t": 2, "type": "press", "elevator": 0, "floor": 3},
+    {"t": 2, "type": "press", "elevator": 0, "floor": 3},
+    {"t": 8, "type": "close", "elevator": 0},
+    {"t": 10, "type": "call", "floor": 2, "dir": "up"},
+    {"t": 10, "type": "call", "floor": 2, "dir": "up"},
+    {"t": 12, "type": "open", "elevator": 1}
+  ]
+}

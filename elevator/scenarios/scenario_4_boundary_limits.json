@@ -1,0 +1,11 @@
+{
+  "description": "Tests minimal 2-floor building boundaries with back-to-back calls and direction switching between floor 0 and 1.",
+  "floors": 2,
+  "elevators": 1,
+  "events": [
+    {"t": 0, "type": "call", "floor": 0, "dir": "up"},
+    {"t": 1, "type": "press", "elevator": 0, "floor": 1},
+    {"t": 6, "type": "call", "floor": 1, "dir": "down"},
+    {"t": 12, "type": "press", "elevator": 0, "floor": 0}
+  ]
+}

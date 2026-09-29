@@ -1,0 +1,10 @@
+{"t": 0, "event": "light_on", "button": "press", "elevator": 0, "floor": 2}
+{"t": 0, "event": "light_on", "button": "press", "elevator": 0, "floor": 4}
+{"t": 4, "elevator": 0, "floor": 2, "dir": "up", "event": "arrive"}
+{"t": 4, "elevator": 0, "floor": 2, "dir": "down", "event": "door_open"}
+{"t": 4, "event": "light_off", "button": "press", "elevator": 0, "floor": 2}
+{"t": 7, "elevator": 0, "floor": 2, "dir": "down", "event": "door_close"}
+{"t": 11, "elevator": 0, "floor": 4, "dir": "up", "event": "arrive"}
+{"t": 11, "elevator": 0, "floor": 4, "dir": "idle", "event": "door_open"}
+{"t": 11, "event": "light_off", "button": "press", "elevator": 0, "floor": 4}
+{"t": 14, "elevator": 0, "floor": 4, "dir": "idle", "event": "door_close"}

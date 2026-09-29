@@ -1,0 +1,17 @@
+{
+  "description": "Tests maximal 20-floor building with 4 elevators under bidirectional concurrent traffic and zero starvation.",
+  "floors": 20,
+  "elevators": 4,
+  "events": [
+    {"t": 0, "type": "call", "floor": 19, "dir": "down"},
+    {"t": 0, "type": "call", "floor": 10, "dir": "up"},
+    {"t": 2, "type": "call", "floor": 5, "dir": "down"},
+    {"t": 4, "type": "press", "elevator": 0, "floor": 15},
+    {"t": 6, "type": "press", "elevator": 1, "floor": 8},
+    {"t": 10, "type": "call", "floor": 18, "dir": "down"},
+    {"t": 15, "type": "call", "floor": 2, "dir": "up"},
+    {"t": 20, "type": "press", "elevator": 2, "floor": 19},
+    {"t": 25, "type": "call", "floor": 12, "dir": "down"},
+    {"t": 30, "type": "press", "elevator": 3, "floor": 6}
+  ]
+}

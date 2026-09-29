@@ -1,0 +1,10 @@
+{
+  "floors": 10,
+  "elevators": 2,
+  "events": [
+    {"t": 0, "type": "call", "floor": 7, "dir": "down"},
+    {"t": 0, "type": "press", "elevator": 0, "floor": 3},
+    {"t": 5, "type": "call", "floor": 2, "dir": "up"},
+    {"t": 12, "type": "open", "elevator": 1}
+  ]
+}
