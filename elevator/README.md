@@ -127,3 +127,10 @@ Under `tests/bad-logs/`, directories `rule1` through `rule7` each contain a `sce
 - `scenarios/scenario_1_basic.json`: Tests basic single-lift sequential car calls, door dwell timing, manual door close, and idle transitions.
 - `scenarios/scenario_2_coordination.json`: Tests multi-lift bank coordination, optimal ETA hall call dispatching without duplicate answering across 3 lifts.
 - `scenarios/scenario_3_peak_rush.json`: Tests heavy peak rush traffic verifying directional persistence, fair queueing, and zero passenger starvation.
+- `scenarios/scenario_7_basement_basic.json`: Tests basement floor handling with lowest=-2, starting at floor 0, descending to -2, and serving basement hall calls.
+- `scenarios/scenario_8_basement_multi_lift.json`: Tests multi-lift coordination across negative floors with lowest=-4 and 12 floors (-4 to 7).
+
+## Basement Floor Support (Change 2)
+
+We extended the elevator system to support buildings with underground/basement floors specified via the optional `"lowest"` property in the scenario header (ranging from -5 to 0, defaulting to 0). Elevators continue to start at ground floor 0, while valid floors range from `lowest` up to `lowest + floors - 1`. All event logs, rule checking (Rule 2 bounds), ETA calculations, and interactive dashboard UI components dynamically accommodate negative floor numbers. To test this feature, run `uv run elevator/replay.py elevator/scenarios/scenario_7_basement_basic.json` or run the full test suite with `uv run elevator/run_tests.py`.
+

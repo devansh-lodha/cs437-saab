@@ -137,6 +137,7 @@ function resetSimulation() {
 
   // Initialize building state
   buildingState.floors = simulationData.floors;
+  buildingState.lowest = simulationData.lowest || 0;
   buildingState.elevators = simulationData.elevators;
   buildingState.cabins = [];
   for (let i = 0; i < simulationData.elevators; i++) {
@@ -155,10 +156,12 @@ function resetSimulation() {
 
 function renderBuilding() {
   const { floors, elevators } = buildingState;
+  const lowest = buildingState.lowest || 0;
+  const top = lowest + floors - 1;
   dom.buildingContainer.innerHTML = "";
 
-  // Render from top floor down to 0
-  for (let f = floors - 1; f >= 0; f--) {
+  // Render from top floor down to lowest floor
+  for (let f = top; f >= lowest; f--) {
     const row = document.createElement("div");
     row.className = "floor-row";
     row.id = `floor-row-${f}`;
@@ -168,13 +171,17 @@ function renderBuilding() {
     labelCell.className = "floor-label-cell";
 
     const labelText = document.createElement("span");
-    labelText.textContent = f === 0 ? "0 (Ground)" : f === floors - 1 ? `${f} (Top)` : `${f}`;
+    let labelStr = `${f}`;
+    if (f === 0) labelStr += " (Ground)";
+    else if (f === top) labelStr += " (Top)";
+    else if (f === lowest) labelStr += " (Lowest)";
+    labelText.textContent = labelStr;
     labelCell.appendChild(labelText);
 
     const hallButtons = document.createElement("div");
     hallButtons.className = "hall-buttons";
 
-    if (f < floors - 1) {
+    if (f < top) {
       const btnUp = document.createElement("div");
       btnUp.className = "btn-hall";
       btnUp.id = `hall-call-${f}-up`;
@@ -182,7 +189,7 @@ function renderBuilding() {
       hallButtons.appendChild(btnUp);
     }
 
-    if (f > 0) {
+    if (f > lowest) {
       const btnDown = document.createElement("div");
       btnDown.className = "btn-hall";
       btnDown.id = `hall-call-${f}-down`;
@@ -209,6 +216,8 @@ function renderBuilding() {
 
 function renderCarPanels() {
   const { floors, elevators } = buildingState;
+  const lowest = buildingState.lowest || 0;
+  const top = lowest + floors - 1;
   dom.carPanelsContainer.innerHTML = "";
 
   for (let e = 0; e < elevators; e++) {
@@ -224,7 +233,7 @@ function renderCarPanels() {
     const grid = document.createElement("div");
     grid.className = "car-buttons-grid";
 
-    for (let f = 0; f < floors; f++) {
+    for (let f = lowest; f <= top; f++) {
       const btn = document.createElement("div");
       btn.className = "car-btn";
       btn.id = `car-btn-${e}-${f}`;
@@ -238,6 +247,9 @@ function renderCarPanels() {
 }
 
 function updateCabinDOM() {
+  const lowest = buildingState.lowest || 0;
+  const top = lowest + buildingState.floors - 1;
+
   // Clear any existing cabins
   document.querySelectorAll(".cabin").forEach((el) => el.remove());
 
@@ -273,7 +285,7 @@ function updateCabinDOM() {
   });
 
   // Update hall buttons
-  for (let f = 0; f < buildingState.floors; f++) {
+  for (let f = lowest; f <= top; f++) {
     const upBtn = document.getElementById(`hall-call-${f}-up`);
     if (upBtn) {
       if (buildingState.hallCalls.get(`${f}_up`)) {
@@ -295,7 +307,7 @@ function updateCabinDOM() {
 
   // Update car buttons
   buildingState.cabins.forEach((cabin, e) => {
-    for (let f = 0; f < buildingState.floors; f++) {
+    for (let f = lowest; f <= top; f++) {
       const btn = document.getElementById(`car-btn-${e}-${f}`);
       if (btn) {
         if (cabin.litButtons.has(f)) {

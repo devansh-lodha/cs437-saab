@@ -8,9 +8,11 @@ from elevator.core.types import Direction, DoorState, HallCall
 class ElevatorCabin:
     """Represents a single elevator cabin with motion and door state tracking."""
 
-    def __init__(self, elevator_id: int, total_floors: int) -> None:
+    def __init__(self, elevator_id: int, total_floors: int, lowest_floor: int = 0) -> None:
         self.elevator_id: int = elevator_id
         self.total_floors: int = total_floors
+        self.lowest_floor: int = lowest_floor
+        self.top_floor: int = lowest_floor + total_floors - 1
         self.current_floor: int = 0
         self.direction: Direction = Direction.IDLE
         self.door_state: DoorState = DoorState.CLOSED

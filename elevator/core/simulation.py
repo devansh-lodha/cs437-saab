@@ -32,16 +32,21 @@ class SimEvent:
 class Simulation:
     """Deterministic discrete-event simulator for a building elevator system."""
 
-    def __init__(self, floors: int, elevators: int) -> None:
+    def __init__(self, floors: int, elevators: int, lowest: int = 0) -> None:
+        if lowest < -5 or lowest > 0:
+            raise ValueError(f"lowest must be between -5 and 0, got {lowest}")
         if floors < 2 or floors > 20:
             raise ValueError(f"floors must be between 2 and 20, got {floors}")
         if elevators < 1 or elevators > 4:
             raise ValueError(f"elevators must be between 1 and 4, got {elevators}")
 
         self.floors: int = floors
+        self.lowest: int = lowest
+        self.top_floor: int = lowest + floors - 1
         self.num_elevators: int = elevators
         self.cabins: list[ElevatorCabin] = [
-            ElevatorCabin(elevator_id=i, total_floors=floors) for i in range(elevators)
+            ElevatorCabin(elevator_id=i, total_floors=floors, lowest_floor=lowest)
+            for i in range(elevators)
         ]
         self.dispatcher: Dispatcher = Dispatcher()
 
@@ -148,12 +153,12 @@ class Simulation:
             floor = event.floor
             direction = event.dir
 
-            # Validate physical boundaries: ground has only Up, top floor has only Down
-            if floor < 0 or floor >= self.floors:
+            # Validate physical boundaries: lowest floor has only Up, top floor has only Down
+            if floor < self.lowest or floor > self.top_floor:
                 return
-            if floor == 0 and direction == Direction.DOWN:
+            if floor == self.lowest and direction == Direction.DOWN:
                 return
-            if floor == self.floors - 1 and direction == Direction.UP:
+            if floor == self.top_floor and direction == Direction.UP:
                 return
 
             call_key = (floor, direction)
@@ -205,7 +210,12 @@ class Simulation:
             floor = event.floor
 
             # Validate cabin index and floor bounds
-            if elev_id < 0 or elev_id >= self.num_elevators or floor < 0 or floor >= self.floors:
+            if (
+                elev_id < 0
+                or elev_id >= self.num_elevators
+                or floor < self.lowest
+                or floor > self.top_floor
+            ):
                 return
 
             press_key = (elev_id, floor)

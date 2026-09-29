@@ -66,6 +66,7 @@ class ElevatorRequestHandler(SimpleHTTPRequestHandler):
                         "filename": p.name,
                         "description": data.get("description", "No description"),
                         "floors": data.get("floors", 10),
+                        "lowest": data.get("lowest", 0),
                         "elevators": data.get("elevators", 2),
                         "events_count": len(data.get("events", [])),
                     }
@@ -95,9 +96,10 @@ class ElevatorRequestHandler(SimpleHTTPRequestHandler):
         try:
             scenario_data = json.loads(body)
             floors = int(scenario_data["floors"])
+            lowest = int(scenario_data.get("lowest", 0))
             elevators = int(scenario_data["elevators"])
 
-            sim = Simulation(floors=floors, elevators=elevators)
+            sim = Simulation(floors=floors, elevators=elevators, lowest=lowest)
             sim.load_scenario(scenario_data)
             logs = sim.run()
 
@@ -108,6 +110,7 @@ class ElevatorRequestHandler(SimpleHTTPRequestHandler):
             response_data = {
                 "success": True,
                 "floors": floors,
+                "lowest": lowest,
                 "elevators": elevators,
                 "logs": logs,
                 "metrics": {

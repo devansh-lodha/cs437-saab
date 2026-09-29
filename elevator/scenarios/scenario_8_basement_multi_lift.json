@@ -1,0 +1,12 @@
+{
+  "description": "Tests multi-lift coordination across negative floors with lowest=-4 and 12 floors (-4 to 7).",
+  "lowest": -4,
+  "floors": 12,
+  "elevators": 2,
+  "events": [
+    {"t": 0, "type": "call", "floor": -4, "dir": "up"},
+    {"t": 2, "type": "call", "floor": -2, "dir": "down"},
+    {"t": 5, "type": "press", "elevator": 0, "floor": 7},
+    {"t": 8, "type": "press", "elevator": 1, "floor": -3}
+  ]
+}

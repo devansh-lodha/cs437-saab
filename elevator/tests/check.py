@@ -38,7 +38,9 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
     Returns a list of all detected RuleViolations.
     """
     violations: list[Violation] = []
+    lowest: int = int(scenario_data.get("lowest", 0))
     floors: int = int(scenario_data["floors"])
+    top_floor: int = lowest + floors - 1
     num_elevators: int = int(scenario_data["elevators"])
 
     # Parse log entries with line numbers
@@ -99,17 +101,17 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
         t = float(entry.get("t", 0.0))
         event = entry.get("event")
 
-        # --- Rule 2: Every floor in the log is between 0 and top floor ---
+        # --- Rule 2: Every floor in the log is between lowest and top floor ---
         if "floor" in entry:
             flr = int(entry["floor"])
-            if flr < 0 or flr >= floors:
+            if flr < lowest or flr > top_floor:
                 violations.append(
                     Violation(
                         rule=2,
                         t=t,
                         line_number=line_idx,
                         line_text=line_str,
-                        message=f"Floor {flr} out of bounds [0, {floors - 1}]",
+                        message=f"Floor {flr} out of bounds [{lowest}, {top_floor}]",
                     )
                 )
 
