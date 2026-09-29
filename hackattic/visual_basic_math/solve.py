@@ -7,16 +7,17 @@ from io import BytesIO
 from PIL import Image, ImageOps
 from scipy import ndimage
 
-# Token: HACKATTIC_TOKEN env var, else hackattic/.token (one folder up).
 TOKEN_FILE = pathlib.Path(__file__).resolve().parent.parent / ".token"
 
 
 def token():
+    # First try the environment variable.
     tok = os.environ.get("HACKATTIC_TOKEN", "")
+    # If it is not set, read the token from the hackattic/.token file.
     if not tok and TOKEN_FILE.exists():
-        # utf-8-sig drops the BOM that PowerShell's Set-Content can add.
         tok = TOKEN_FILE.read_text(encoding="utf-8-sig")
-    tok = tok.replace("\ufeff", "").strip()
+    # Remove any hidden BOM character and extra spaces/newlines.
+    tok = tok.replace("﻿", "").strip()
     if not tok:
         raise SystemExit("No token found: set HACKATTIC_TOKEN or put it in hackattic/.token")
     return tok
@@ -34,8 +35,9 @@ sol_url = (
 )
 
 
-# Get problem
+# Ask the server for a problem; it replies with a link to an image.
 response = requests.get(prob_url, timeout=15)
+# Stop with an error if the server did not answer with success.
 response.raise_for_status()
 
 image_url = response.json()["image_url"]
@@ -43,14 +45,16 @@ image_url = response.json()["image_url"]
 print("Image URL:", image_url)
 
 
-# Download image
+# Download the image.
 image_response = requests.get(image_url, timeout=15)
 image_response.raise_for_status()
 
+# Open the downloaded bytes as an image, with 3 colour channels (red, green, blue).
 img = Image.open(
     BytesIO(image_response.content)
 ).convert("RGB")
 
+# Save a copy next to this script so we can look at it later.
 img.save(
     os.path.join(
         os.path.dirname(os.path.abspath(__file__)),
@@ -59,19 +63,22 @@ img.save(
 )
 
 
-# ---------------- OCR preprocessing ----------------
-
+# Turn the image into a grid of numbers: height x width x 3 colour values.
 pixels = np.array(img).astype(int)
 
+# For each pixel: its strongest colour value, and how different its colours are.
+# Grey or black pixels have almost equal colours (small spread).
+# Coloured pixels have a large spread.
 brightest = pixels.max(axis=2)
 spread = brightest - pixels.min(axis=2)
 
-# Dark/gray pixels -> likely symbols
+# The operator symbols are drawn in dark grey: dark and almost no colour.
 symbol_mask = (brightest < 120) & (spread < 30)
 
-# Include colored/dark ink as well
+# "Ink" is everything that is written: the grey symbols plus the coloured digits.
 ink_mask = symbol_mask | (spread > 60)
 
+# Make a clean black-and-white image: ink becomes black (0), the rest white (255).
 black_white = np.where(
     ink_mask,
     0,
@@ -79,7 +86,7 @@ black_white = np.where(
 ).astype(np.uint8)
 
 
-# OCR
+# Create the OCR reader for English, running on the CPU.
 reader = easyocr.Reader(
     ["en"],
     gpu=False,
@@ -87,7 +94,8 @@ reader = easyocr.Reader(
 )
 
 
-# Find individual rows
+# Mark each image row that has any ink, then group touching rows together.
+# Each group is one line of the problem, like "+ 1234567".
 line_labels = ndimage.label(
     ink_mask.any(axis=1)
 )[0]
@@ -97,43 +105,49 @@ result = 0
 
 print("\nLines:")
 
+# Go through the lines from top to bottom; `rows` is the slice of the image for one line.
 for rows in ndimage.find_objects(line_labels):
 
-    # ---------------- Find operator ----------------
-
+    # Only the operator pixels of this line.
     symbol = symbol_mask[rows]
 
+    # Coordinates of every operator pixel.
     ys, xs = np.nonzero(symbol)
 
+    # Size of the box around the operator.
     height = ys.max() - ys.min() + 1
     width = xs.max() - xs.min() + 1
 
+    # The divide sign is made of 3 separate pieces: a dot, a bar, and a dot.
     if ndimage.label(symbol)[1] == 3:
         operator = "÷"
 
+    # The minus sign is much wider than it is tall.
     elif height * 2 < width:
         operator = "-"
 
+    # Only "+" and "x" are left.
     else:
-        # "+" has a solid vertical stroke down its centre; "x" only crosses
-        # the centre at one point.
+        # "+" has a full vertical line through its middle column;
+        # "x" only touches the middle column at one point.
         box = symbol[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         mid = box.shape[1] // 2
+        # Fraction of rows that have ink in the middle 3 columns.
         centre_fill = box[:, max(mid - 1, 0):mid + 2].any(axis=1).mean()
         operator = "+" if centre_fill > 0.8 else "x"
 
-    # ---------------- Find number ----------------
-
-    # OCR only the digits to t read ahe right of the operator, so the operator can
-    # never bes an extra leading digit (÷ came back as "7" in testing).
+    # Cut out only the part to the right of the operator, so OCR sees only digits.
+    # (When the operator was included, OCR read "÷" as a "7".)
     digits = np.ascontiguousarray(black_white[rows][:, xs.max() + 1:])
 
+    # Add a 20-pixel white border; OCR works better with space around the text.
     line = ImageOps.expand(
         Image.fromarray(digits),
         20,
         fill=255
     )
 
+    # Read the text, allowing only digits, and join the pieces together.
     text = "".join(
         reader.readtext(
             np.array(line),
@@ -142,14 +156,14 @@ for rows in ndimage.find_objects(line_labels):
         )
     )
 
+    # Every number in this challenge has 7 digits; anything else means OCR made a mistake.
     if len(text) != 7:
         raise SystemExit(f"OCR read {text!r}, expected 7 digits; not submitting")
 
     number = int(text)
 
 
-    # ---------------- Calculate ----------------
-
+    # Apply the operator to the running result, top to bottom.
     if operator == "+":
         result += number
 
@@ -159,6 +173,7 @@ for rows in ndimage.find_objects(line_labels):
     elif operator == "x":
         result *= number
 
+    # Division keeps only the whole-number part.
     elif operator == "÷":
         result //= number
 
@@ -171,7 +186,7 @@ for rows in ndimage.find_objects(line_labels):
 print("\nFinal result:", result)
 
 
-# Submit
+# Send the final answer to the server.
 solve_response = requests.post(
     sol_url,
     json={"result": result},
