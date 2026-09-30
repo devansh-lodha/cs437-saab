@@ -127,3 +127,5 @@ Under `tests/bad-logs/`, directories `rule1` through `rule7` each contain a `sce
 - `scenarios/scenario_1_basic.json`: Tests basic single-lift sequential car calls, door dwell timing, manual door close, and idle transitions.
 - `scenarios/scenario_2_coordination.json`: Tests multi-lift bank coordination, optimal ETA hall call dispatching without duplicate answering across 3 lifts.
 - `scenarios/scenario_3_peak_rush.json`: Tests heavy peak rush traffic verifying directional persistence, fair queueing, and zero passenger starvation.
+
+Fire mode clears all lit buttons and drops new requests while each lift returns to floor 0, where its doors stay open until reset closes them and restores the lift to idle. Try `fire_mode_open_doors.json` or `fire_mode_multiple_lifts.json` by selecting it in the dashboard, or replay it with `uv run elevator/replay.py elevator/scenarios/<scenario>.json`.

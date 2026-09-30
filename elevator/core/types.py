@@ -31,6 +31,8 @@ class ButtonType(StrEnum):
 class LogEventType(StrEnum):
     """Discrete events recorded in simulation logs."""
 
+    FIRE = "fire"
+    RESET = "reset"
     ARRIVE = "arrive"
     DOOR_OPEN = "door_open"
     DOOR_CLOSE = "door_close"

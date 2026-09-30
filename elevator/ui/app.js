@@ -312,7 +312,18 @@ function applyEvent(ev) {
   currentSimTime = ev.t;
   dom.clockVal.textContent = `${ev.t.toFixed(1)}s`;
 
-  if (ev.event === "arrive") {
+  if (ev.event === "fire") {
+    buildingState.hallCalls.clear();
+    buildingState.cabins.forEach((cabin) => cabin.litButtons.clear());
+  } else if (ev.event === "reset") {
+    buildingState.cabins.forEach((cabin) => {
+      cabin.floor = 0;
+      cabin.dir = "idle";
+      cabin.door = "closed";
+      cabin.litButtons.clear();
+    });
+    buildingState.hallCalls.clear();
+  } else if (ev.event === "arrive") {
     const cabin = buildingState.cabins[ev.elevator];
     cabin.floor = ev.floor;
     cabin.dir = ev.dir;

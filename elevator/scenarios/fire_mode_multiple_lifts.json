@@ -1,0 +1,13 @@
+{
+  "description": "Tests Fire mode sending multiple lifts to ground, keeping ground doors open, ignoring calls, and resetting idle.",
+  "floors": 8,
+  "elevators": 2,
+  "events": [
+    {"t": 0, "type": "press", "elevator": 0, "floor": 6},
+    {"t": 1, "type": "call", "floor": 4, "dir": "down"},
+    {"t": 5, "type": "fire"},
+    {"t": 6, "type": "press", "elevator": 1, "floor": 3},
+    {"t": 7, "type": "call", "floor": 2, "dir": "up"},
+    {"t": 20, "type": "reset"}
+  ]
+}

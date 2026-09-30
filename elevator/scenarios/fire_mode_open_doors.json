@@ -1,0 +1,13 @@
+{
+  "description": "Tests Fire mode closing an open door above ground, dropping requests, returning to floor 0, and resetting.",
+  "floors": 8,
+  "elevators": 1,
+  "events": [
+    {"t": 0, "type": "press", "elevator": 0, "floor": 1},
+    {"t": 1, "type": "press", "elevator": 0, "floor": 6},
+    {"t": 3, "type": "fire"},
+    {"t": 4, "type": "press", "elevator": 0, "floor": 4},
+    {"t": 5, "type": "call", "floor": 3, "dir": "up"},
+    {"t": 20, "type": "reset"}
+  ]
+}

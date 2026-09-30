@@ -55,6 +55,7 @@ class Simulation:
 
         # Generation counter for door close timers to invalidate outdated timer events
         self.door_timer_generations: dict[int, int] = {i: 0 for i in range(elevators)}
+        self.fire_mode: bool = False
 
         # Monotonic sequence counter for FIFO ordering on equal timestamps
         self._seq_counter: int = 0
@@ -142,6 +143,15 @@ class Simulation:
 
     def _handle_scenario_event(self, event: ScenarioEvent) -> None:
         """Process an external scenario event."""
+        if event.type == "fire":
+            self._activate_fire_mode()
+            return
+        if event.type == "reset":
+            self._reset_fire_mode()
+            return
+        if self.fire_mode:
+            return
+
         if event.type == "call":
             if event.floor is None or event.dir is None:
                 return
@@ -267,6 +277,80 @@ class Simulation:
                 self.door_timer_generations[cabin.elevator_id] += 1
                 self._close_cabin_doors(cabin)
 
+    def _activate_fire_mode(self) -> None:
+        """Cancel requests and send every cabin directly to the ground floor."""
+        if self.fire_mode:
+            return
+        self.fire_mode = True
+        self._log({"t": self._format_time(self.current_time), "event": LogEventType.FIRE})
+
+        for elevator_id, floor in sorted(self.lit_car_buttons):
+            self._log(
+                {
+                    "t": self._format_time(self.current_time),
+                    "event": LogEventType.LIGHT_OFF,
+                    "button": ButtonType.PRESS,
+                    "elevator": elevator_id,
+                    "floor": floor,
+                }
+            )
+        for floor, direction in sorted(self.lit_hall_calls, key=lambda item: (item[0], item[1])):
+            self._log(
+                {
+                    "t": self._format_time(self.current_time),
+                    "event": LogEventType.LIGHT_OFF,
+                    "button": ButtonType.CALL,
+                    "floor": floor,
+                    "dir": direction,
+                }
+            )
+
+        self.lit_car_buttons.clear()
+        self.lit_hall_calls.clear()
+        self.hall_call_assignments.clear()
+        self.hall_call_request_times.clear()
+        for cabin in self.cabins:
+            cabin.car_requests.clear()
+            cabin.assigned_calls.clear()
+            if cabin.is_door_open() and cabin.current_floor > 0:
+                self.door_timer_generations[cabin.elevator_id] += 1
+                self._close_cabin_doors(cabin)
+            elif not cabin.is_moving and cabin.current_floor == 0:
+                if not cabin.is_door_open():
+                    self._open_cabin_doors(cabin, departure_dir=Direction.IDLE)
+            elif not cabin.is_moving:
+                self._plan_cabin_departure(cabin)
+
+    def _reset_fire_mode(self) -> None:
+        """Close doors and return every cabin to its ready state at floor zero."""
+        if not self.fire_mode:
+            return
+
+        for cabin in self.cabins:
+            elevator_id = cabin.elevator_id
+            self.door_timer_generations[elevator_id] += 1
+            if cabin.is_door_open():
+                self._log(
+                    {
+                        "t": self._format_time(self.current_time),
+                        "elevator": elevator_id,
+                        "floor": cabin.current_floor,
+                        "dir": Direction.IDLE,
+                        "event": LogEventType.DOOR_CLOSE,
+                    }
+                )
+            cabin.current_floor = 0
+            cabin.direction = Direction.IDLE
+            cabin.door_state = DoorState.CLOSED
+            cabin.is_moving = False
+            cabin.car_requests.clear()
+            cabin.assigned_calls.clear()
+
+        self.event_queue = [event for event in self.event_queue if event.event_type == "scenario"]
+        heapq.heapify(self.event_queue)
+        self.fire_mode = False
+        self._log({"t": self._format_time(self.current_time), "event": LogEventType.RESET})
+
     def _open_cabin_doors(self, cabin: ElevatorCabin, departure_dir: Direction) -> None:
         """Open cabin doors at current floor, extinguishing matching button lights."""
         floor = cabin.current_floor
@@ -338,6 +422,25 @@ class Simulation:
     def _close_cabin_doors(self, cabin: ElevatorCabin) -> None:
         """Close cabin doors and schedule next departure."""
         floor = cabin.current_floor
+        if self.fire_mode:
+            departure_dir = Direction.DOWN if floor > 0 else Direction.IDLE
+            cabin.direction = departure_dir
+            cabin.door_state = DoorState.CLOSED
+            self._log(
+                {
+                    "t": self._format_time(self.current_time),
+                    "elevator": cabin.elevator_id,
+                    "floor": floor,
+                    "dir": departure_dir,
+                    "event": LogEventType.DOOR_CLOSE,
+                }
+            )
+            if floor == 0:
+                self._open_cabin_doors(cabin, departure_dir=Direction.IDLE)
+            else:
+                self._plan_cabin_departure(cabin)
+            return
+
         # Compute departure direction for when door closes
         dep_dir = cabin.compute_departure_direction(floor)
         cabin.direction = dep_dir
@@ -361,7 +464,14 @@ class Simulation:
         if cabin.door_state != DoorState.CLOSED or cabin.is_moving:
             return
 
-        dep_dir = cabin.compute_departure_direction(cabin.current_floor)
+        if self.fire_mode:
+            if cabin.current_floor == 0:
+                cabin.direction = Direction.IDLE
+                self._open_cabin_doors(cabin, departure_dir=Direction.IDLE)
+                return
+            dep_dir = Direction.DOWN
+        else:
+            dep_dir = cabin.compute_departure_direction(cabin.current_floor)
         cabin.direction = dep_dir
 
         if dep_dir == Direction.UP:
@@ -387,6 +497,42 @@ class Simulation:
         """Process cabin reaching an adjacent floor."""
         cabin = self.cabins[elev_id]
         cabin.current_floor = reached_floor
+
+        if self.fire_mode:
+            if reached_floor == 0:
+                cabin.is_moving = False
+                cabin.direction = Direction.IDLE
+                self._log(
+                    {
+                        "t": self._format_time(self.current_time),
+                        "elevator": cabin.elevator_id,
+                        "floor": reached_floor,
+                        "dir": Direction.DOWN,
+                        "event": LogEventType.ARRIVE,
+                    }
+                )
+                self._open_cabin_doors(cabin, departure_dir=Direction.IDLE)
+                return
+
+            if cabin.direction == Direction.UP:
+                cabin.direction = Direction.DOWN
+            self._log(
+                {
+                    "t": self._format_time(self.current_time),
+                    "elevator": cabin.elevator_id,
+                    "floor": reached_floor,
+                    "dir": cabin.direction,
+                    "event": LogEventType.ARRIVE,
+                }
+            )
+            cabin.is_moving = True
+            self._schedule(
+                t=self.current_time + Dispatcher.FLOOR_TRAVEL_TIME,
+                priority=1,
+                event_type="cabin_reach_floor",
+                data=(cabin.elevator_id, reached_floor - 1),
+            )
+            return
 
         # Determine whether to stop at this floor
         if cabin.should_stop_at(reached_floor):
@@ -439,6 +585,8 @@ class Simulation:
         cabin = self.cabins[elev_id]
         if self.door_timer_generations[elev_id] != gen:
             # Timer was superseded by a later open or close action
+            return
+        if self.fire_mode:
             return
         if cabin.is_door_open():
             self._close_cabin_doors(cabin)
