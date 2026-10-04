@@ -130,7 +130,7 @@ Under `tests/bad-logs/`, directories `rule1` through `rule7` each contain a `sce
 - `scenarios/scenario_9_dest_dispatch_basic.json`: Tests basic destination dispatch: a passenger at floor 3 keys in floor 9, the system picks one lift, logs an assign event, then serves pickup and delivery.
 - `scenarios/scenario_10_dest_dispatch_mixed.json`: Tests destination dispatch coexisting with a regular hall call; both requests are served without rule violations.
 
-## Destination Dispatch (added by SAAB)
+## Destination Dispatch (Change 3)
 
 A passenger at floor `from` keys in floor `to` (different floors) instead of pressing Up or Down. The scenario event format is:
 
