@@ -344,7 +344,7 @@ class Simulation:
                     "dir": dep_dir,
                 }
             )
-        elif call_key in self.dest_hall_calls:
+        elif call_key in self.dest_hall_calls and self.dest_hall_calls.get(call_key) == cabin.elevator_id:
             # Dest hall call: silently clear, no light events
             self.dest_hall_calls.pop(call_key, None)
             hall_call = HallCall(floor=floor, dir=dep_dir)
