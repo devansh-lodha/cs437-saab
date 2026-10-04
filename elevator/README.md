@@ -127,3 +127,29 @@ Under `tests/bad-logs/`, directories `rule1` through `rule7` each contain a `sce
 - `scenarios/scenario_1_basic.json`: Tests basic single-lift sequential car calls, door dwell timing, manual door close, and idle transitions.
 - `scenarios/scenario_2_coordination.json`: Tests multi-lift bank coordination, optimal ETA hall call dispatching without duplicate answering across 3 lifts.
 - `scenarios/scenario_3_peak_rush.json`: Tests heavy peak rush traffic verifying directional persistence, fair queueing, and zero passenger starvation.
+- `scenarios/scenario_9_dest_dispatch_basic.json`: Tests basic destination dispatch: a passenger at floor 3 keys in floor 9, the system picks one lift, logs an assign event, then serves pickup and delivery.
+- `scenarios/scenario_10_dest_dispatch_mixed.json`: Tests destination dispatch coexisting with a regular hall call; both requests are served without rule violations.
+
+## Destination Dispatch (added by SAAB)
+
+A passenger at floor `from` keys in floor `to` (different floors) instead of pressing Up or Down. The scenario event format is:
+
+```json
+{"t": 5, "type": "dest", "from": 3, "to": 9}
+```
+
+At that moment the system picks the lift with the lowest ETA to `from` in the direction of `to` and logs:
+
+```json
+{"t": 5, "event": "assign", "from": 3, "to": 9, "elevator": 1}
+```
+
+From then on, the assigned lift treats this as a private hall call at `from` in the direction of `to` (no other lift may answer it) and a car press for `to` inside that lift. No button lights are emitted in the log (`light_on`/`light_off` are absent); the seven rules still apply to everything else. Regular Up/Down calls continue to work normally and the assigned lift may pick up other passengers on the way.
+
+To try it, replay one of the dest dispatch scenarios:
+
+```bash
+uv run elevator/replay.py elevator/scenarios/scenario_9_dest_dispatch_basic.json
+```
+
+The log will contain one `assign` entry followed by normal `arrive`, `door_open`, and `door_close` entries at the pickup and delivery floors, with no `light_on`/`light_off` events.

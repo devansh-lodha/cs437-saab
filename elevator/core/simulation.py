@@ -53,6 +53,13 @@ class Simulation:
         # Call assignment tracking: (floor, direction) -> elevator_id
         self.hall_call_assignments: dict[tuple[int, Direction], int] = {}
 
+        # Destination dispatch: set of call_keys locked to a specific elevator (no rebalancing)
+        # These are NOT in lit_hall_calls - tracked separately so no light_on/light_off is emitted
+        self.dest_hall_calls: dict[tuple[int, Direction], int] = {}  # call_key -> elevator_id
+
+        # Destination dispatch car stops: (elevator_id, floor) pairs NOT in lit_car_buttons
+        self.dest_car_stops: set[tuple[int, int]] = set()
+
         # Generation counter for door close timers to invalidate outdated timer events
         self.door_timer_generations: dict[int, int] = {i: 0 for i in range(elevators)}
 
@@ -131,6 +138,10 @@ class Simulation:
 
         # Any lit buttons remaining?
         if self.lit_car_buttons or self.lit_hall_calls:
+            return False
+
+        # Any dest dispatch requests still pending?
+        if self.dest_hall_calls or self.dest_car_stops:
             return False
 
         # Are all cabins stationary, doors closed, idle?
@@ -267,6 +278,9 @@ class Simulation:
                 self.door_timer_generations[cabin.elevator_id] += 1
                 self._close_cabin_doors(cabin)
 
+        elif event.type == "dest":
+            self._handle_dest_dispatch(event)
+
     def _open_cabin_doors(self, cabin: ElevatorCabin, departure_dir: Direction) -> None:
         """Open cabin doors at current floor, extinguishing matching button lights."""
         floor = cabin.current_floor
@@ -306,6 +320,10 @@ class Simulation:
                     "floor": floor,
                 }
             )
+        elif car_key in self.dest_car_stops:
+            # Dest dispatch car stop: silently clear, no light events
+            self.dest_car_stops.discard(car_key)
+            cabin.remove_car_request(floor)
 
         # Rule 7: extinguish matching hall call leaving in dep_dir
         call_key = (floor, dep_dir)
@@ -326,6 +344,11 @@ class Simulation:
                     "dir": dep_dir,
                 }
             )
+        elif call_key in self.dest_hall_calls:
+            # Dest hall call: silently clear, no light events
+            self.dest_hall_calls.pop(call_key, None)
+            hall_call = HallCall(floor=floor, dir=dep_dir)
+            cabin.remove_assigned_call(hall_call)
 
         # Schedule automatic door close
         self._schedule(
@@ -482,6 +505,67 @@ class Simulation:
                     and new_cabin.direction == Direction.IDLE
                 ):
                     self._plan_cabin_departure(new_cabin)
+
+    def _handle_dest_dispatch(self, event: ScenarioEvent) -> None:
+        """Handle a destination-dispatch request (type=dest).
+
+        A passenger at from_floor keys in to_floor.  The system picks one lift,
+        logs an assign event, then treats it as:
+          - a private hall call at from_floor in direction of to_floor (that lift only), and
+          - a car press for to_floor inside that lift.
+        Nothing lights up for it: no light_on/light_off events are emitted.
+        """
+        from_floor = event.from_floor
+        to_floor = event.to_floor
+
+        if from_floor is None or to_floor is None:
+            return
+        if from_floor == to_floor:
+            return
+        # Validate bounds
+        if from_floor < 0 or from_floor >= self.floors or to_floor < 0 or to_floor >= self.floors:
+            return
+
+        direction = Direction.UP if to_floor > from_floor else Direction.DOWN
+
+        # Pick the best lift using the standard ETA dispatcher
+        best_lift_id = self.dispatcher.assign_hall_call(
+            self.cabins, from_floor, direction, self.current_time
+        )
+        cabin = self.cabins[best_lift_id]
+
+        # Log the assign event
+        self._log(
+            {
+                "t": self._format_time(self.current_time),
+                "event": LogEventType.ASSIGN,
+                "from": from_floor,
+                "to": to_floor,
+                "elevator": best_lift_id,
+            }
+        )
+
+        # Register private hall call at from_floor (tracked in dest_hall_calls, not lit_hall_calls)
+        call_key = (from_floor, direction)
+        if call_key not in self.dest_hall_calls and call_key not in self.lit_hall_calls:
+            hall_call = HallCall(floor=from_floor, dir=direction)
+            cabin.add_assigned_call(hall_call)
+            self.dest_hall_calls[call_key] = best_lift_id
+
+        # Register car stop for to_floor (tracked in dest_car_stops, not lit_car_buttons)
+        car_key = (best_lift_id, to_floor)
+        if car_key not in self.dest_car_stops and car_key not in self.lit_car_buttons:
+            cabin.add_car_request(to_floor)
+            self.dest_car_stops.add(car_key)
+
+        # Trigger movement if the cabin is idle
+        if cabin.current_floor == from_floor and not cabin.is_moving:
+            if cabin.door_state == DoorState.CLOSED:
+                self._open_cabin_doors(cabin, departure_dir=direction)
+            elif cabin.is_door_open() and cabin.direction in (direction, Direction.IDLE):
+                self._open_cabin_doors(cabin, departure_dir=direction)
+        elif not cabin.is_moving and cabin.door_state == DoorState.CLOSED and cabin.direction == Direction.IDLE:
+            self._plan_cabin_departure(cabin)
 
     @staticmethod
     def _format_time(t: float) -> int | float:
