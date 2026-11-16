@@ -1,0 +1,8 @@
+{
+  "floors": 4,
+  "elevators": 1,
+  "events": [
+    {"t": 0, "type": "call", "floor": 1, "dir": "down"},
+    {"t": 0, "type": "call", "floor": 2, "dir": "up"}
+  ]
+}
