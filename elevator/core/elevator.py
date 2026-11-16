@@ -107,10 +107,15 @@ class ElevatorCabin:
 
         return False
 
+    def _has_call_at(self, floor: int, direction: Direction) -> bool:
+        """Return True if an assigned hall call waits at floor for direction."""
+        return any(c.floor == floor and c.dir == direction for c in self.assigned_calls)
+
     def compute_departure_direction(self, floor: int) -> Direction:
         """Determine leaving direction at floor respecting Rule 4 (no premature reversal)."""
         if self.direction == Direction.UP:
-            if self.has_requests_above(floor):
+            # A hall call here in the travel direction is served before any reversal (Rules 3, 5).
+            if self.has_requests_above(floor) or self._has_call_at(floor, Direction.UP):
                 return Direction.UP
             if self.has_requests_below(floor):
                 return Direction.DOWN
@@ -121,7 +126,7 @@ class ElevatorCabin:
             return Direction.IDLE
 
         if self.direction == Direction.DOWN:
-            if self.has_requests_below(floor):
+            if self.has_requests_below(floor) or self._has_call_at(floor, Direction.DOWN):
                 return Direction.DOWN
             if self.has_requests_above(floor):
                 return Direction.UP
