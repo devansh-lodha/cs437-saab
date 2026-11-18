@@ -105,6 +105,69 @@ def test_bad_logs(bad_logs_dir: Path) -> tuple[int, int]:
     return passed, total
 
 
+def test_dest_dispatch_unit() -> tuple[int, int]:
+    """Verify destination dispatch behaviour: assign log, silent buttons, pickup and delivery."""
+    print("\n=== Verifying Destination Dispatch Unit Tests ===")
+    passed = 0
+    total = 4
+
+    sc = {
+        "floors": 10,
+        "elevators": 2,
+        "events": [{"t": 5, "type": "dest", "from": 3, "to": 9}],
+    }
+
+    sim = Simulation(floors=10, elevators=2)
+    sim.load_scenario(sc)
+    log_entries = sim.run()
+    log_lines = [json.dumps(e) for e in log_entries]
+
+    # Test 1: assign event is in the log
+    assign_events = [e for e in log_entries if e.get("event") == "assign"]
+    if len(assign_events) == 1 and assign_events[0]["from"] == 3 and assign_events[0]["to"] == 9:
+        passed += 1
+        print("  PASS: assign event logged with correct from/to")
+    else:
+        print(f"  FAIL: expected one assign(from=3,to=9), got {assign_events}")
+
+    # Test 2: no light_on / light_off events (nothing lights up)
+    light_events = [e for e in log_entries if e.get("event") in ("light_on", "light_off")]
+    if not light_events:
+        passed += 1
+        print("  PASS: no light_on/light_off events emitted for dest dispatch")
+    else:
+        print(f"  FAIL: unexpected light events: {light_events}")
+
+    # Test 3: lift opens at from_floor=3 (pickup)
+    pickup_opens = [
+        e for e in log_entries
+        if e.get("event") == "door_open" and e.get("floor") == 3
+    ]
+    if pickup_opens:
+        passed += 1
+        print("  PASS: lift opened at pickup floor 3")
+    else:
+        print("  FAIL: lift never opened at pickup floor 3")
+
+    # Test 4: lift opens at to_floor=9 (delivery) AND checker passes
+    delivery_opens = [
+        e for e in log_entries
+        if e.get("event") == "door_open" and e.get("floor") == 9
+    ]
+    violations = check_log(sc, log_lines)
+    if delivery_opens and not violations:
+        passed += 1
+        print("  PASS: lift opened at delivery floor 9 with no rule violations")
+    else:
+        if not delivery_opens:
+            print("  FAIL: lift never opened at delivery floor 9")
+        if violations:
+            print(f"  FAIL: rule violations: {[str(v) for v in violations]}")
+
+    return passed, total
+
+
+
 def main() -> int:
     """Run all test suites and exit with appropriate status code."""
     scenarios_dir = _elevator_dir / "scenarios"
@@ -112,12 +175,20 @@ def main() -> int:
 
     sc_passed, sc_total = test_scenarios(scenarios_dir)
     bad_passed, bad_total = test_bad_logs(bad_logs_dir)
+    dd_passed, dd_total = test_dest_dispatch_unit()
 
     print("\n=== Test Summary ===")
     print(f"Scenarios: {sc_passed}/{sc_total} passed")
     print(f"Bad logs caught: {bad_passed}/{bad_total} caught")
+    print(f"Destination dispatch unit tests: {dd_passed}/{dd_total} passed")
 
-    if sc_passed == sc_total and bad_passed == bad_total and sc_total > 0 and bad_total > 0:
+    if (
+        sc_passed == sc_total
+        and bad_passed == bad_total
+        and dd_passed == dd_total
+        and sc_total > 0
+        and bad_total > 0
+    ):
         print("\nALL TESTS PASSED")
         return 0
 

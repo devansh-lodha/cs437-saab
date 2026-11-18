@@ -36,6 +36,7 @@ class LogEventType(StrEnum):
     DOOR_CLOSE = "door_close"
     LIGHT_ON = "light_on"
     LIGHT_OFF = "light_off"
+    ASSIGN = "assign"
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +48,8 @@ class ScenarioEvent:
     floor: int | None = None
     dir: Direction | None = None
     elevator: int | None = None
+    from_floor: int | None = None
+    to_floor: int | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Self:
@@ -60,6 +63,16 @@ class ScenarioEvent:
             elevator=(
                 int(data["elevator"])
                 if "elevator" in data and data["elevator"] is not None
+                else None
+            ),
+            from_floor=(
+                int(data["from"])
+                if "from" in data and data["from"] is not None
+                else None
+            ),
+            to_floor=(
+                int(data["to"])
+                if "to" in data and data["to"] is not None
                 else None
             ),
         )

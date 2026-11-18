@@ -1,0 +1,8 @@
+{
+  "description": "Tests basic destination dispatch: a passenger at floor 3 keys in floor 9, the system assigns one lift and logs an assign event, then the lift serves the pickup and delivers to floor 9.",
+  "floors": 10,
+  "elevators": 2,
+  "events": [
+    {"t": 5, "type": "dest", "from": 3, "to": 9}
+  ]
+}

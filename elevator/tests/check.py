@@ -78,6 +78,20 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
             door_opens_by_time_and_lift.setdefault((t, elev), set()).add((flr, direction))
             door_opens_by_time_and_floor.setdefault((t, flr), set()).add((elev, direction))
 
+    # Pre-parse destination dispatch assignments: (floor, direction) -> set of elevator_ids
+    # and dest car stops: (elevator_id, to_floor)
+    # These are exempted from Rule 5 (door open without lit button/call) since "nothing lights up"
+    dest_pickup_floors: dict[tuple[int, str], set[int]] = {}  # (from, dir) -> {elev_id}
+    dest_car_floors: set[tuple[int, int]] = set()  # (elevator_id, to_floor)
+    for line_idx, line_str, entry in parsed_entries:
+        if entry.get("event") == "assign":
+            from_f = int(entry["from"])
+            to_f = int(entry["to"])
+            elev = int(entry["elevator"])
+            direction = "up" if to_f > from_f else "down"
+            dest_pickup_floors.setdefault((from_f, direction), set()).add(elev)
+            dest_car_floors.add((elev, to_f))
+
     # State tracking
     # doors_open: elevator_id -> bool
     doors_open: dict[int, bool] = {i: False for i in range(num_elevators)}
@@ -373,12 +387,15 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
                         )
 
             # Rule 5: Every door_open is at a floor that lift had a lit button for,
-            # or where a call was lit in the direction it is leaving (or it was idle).
+            # or where a call was lit in the direction it is leaving (or it was idle),
+            # or it is serving a destination-dispatch pickup or delivery.
             has_lit_car_button = (elev, flr) in lit_car_buttons
             has_matching_call = (flr, direction) in lit_hall_calls
             is_idle = direction == "idle"
+            is_dest_pickup = elev in dest_pickup_floors.get((flr, direction), set())
+            is_dest_delivery = (elev, flr) in dest_car_floors
 
-            if not (has_lit_car_button or has_matching_call or is_idle):
+            if not (has_lit_car_button or has_matching_call or is_idle or is_dest_pickup or is_dest_delivery):
                 violations.append(
                     Violation(
                         rule=5,

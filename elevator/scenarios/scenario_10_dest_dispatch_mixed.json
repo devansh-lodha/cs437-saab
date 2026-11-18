@@ -1,0 +1,9 @@
+{
+  "description": "Tests destination dispatch coexisting with regular hall calls: one passenger uses dest dispatch (floor 1 to floor 7), another uses a regular up call at floor 4; both must be served with no rule violations.",
+  "floors": 10,
+  "elevators": 2,
+  "events": [
+    {"t": 0, "type": "dest", "from": 1, "to": 7},
+    {"t": 2, "type": "call", "floor": 4, "dir": "up"}
+  ]
+}
