@@ -105,19 +105,80 @@ def test_bad_logs(bad_logs_dir: Path) -> tuple[int, int]:
     return passed, total
 
 
+def test_fire_mode(scenarios_dir: Path) -> tuple[int, int]:
+    """Verify Fire mode ignores requests, returns lifts to ground, and resets them."""
+    scenario_files = sorted(scenarios_dir.glob("fire_mode_*.json"))
+    passed = 0
+    print("\n=== Verifying Fire Mode Behavior ===")
+
+    for scenario_path in scenario_files:
+        with scenario_path.open("r", encoding="utf-8") as f:
+            scenario_data = json.load(f)
+
+        sim = Simulation(
+            floors=int(scenario_data["floors"]),
+            elevators=int(scenario_data["elevators"]),
+        )
+        sim.load_scenario(scenario_data)
+        logs = sim.run()
+        fire_time = next(entry["t"] for entry in logs if entry["event"] == "fire")
+        reset_time = next(entry["t"] for entry in logs if entry["event"] == "reset")
+
+        no_new_lights = not any(
+            entry["event"] == "light_on" and fire_time <= entry["t"] < reset_time
+            for entry in logs
+        )
+        opened_at_ground = {
+            int(entry["elevator"])
+            for entry in logs
+            if entry["event"] == "door_open"
+            and entry["floor"] == 0
+            and fire_time <= entry["t"] < reset_time
+        }
+        all_lifts_opened_at_ground = opened_at_ground == set(range(sim.num_elevators))
+        all_lifts_reset = all(
+            cabin.current_floor == 0
+            and cabin.direction == "idle"
+            and cabin.door_state == "closed"
+            and not cabin.is_moving
+            for cabin in sim.cabins
+        )
+
+        if no_new_lights and all_lifts_opened_at_ground and all_lifts_reset:
+            passed += 1
+            print(f"  PASS: {scenario_path.name}")
+        else:
+            print(
+                f"  FAIL: {scenario_path.name} "
+                f"(no_new_lights={no_new_lights}, "
+                f"ground_open={all_lifts_opened_at_ground}, reset={all_lifts_reset})"
+            )
+
+    return passed, len(scenario_files)
+
+
 def main() -> int:
     """Run all test suites and exit with appropriate status code."""
     scenarios_dir = _elevator_dir / "scenarios"
     bad_logs_dir = _elevator_dir / "tests" / "bad-logs"
 
     sc_passed, sc_total = test_scenarios(scenarios_dir)
+    fire_passed, fire_total = test_fire_mode(scenarios_dir)
     bad_passed, bad_total = test_bad_logs(bad_logs_dir)
 
     print("\n=== Test Summary ===")
     print(f"Scenarios: {sc_passed}/{sc_total} passed")
+    print(f"Fire mode: {fire_passed}/{fire_total} passed")
     print(f"Bad logs caught: {bad_passed}/{bad_total} caught")
 
-    if sc_passed == sc_total and bad_passed == bad_total and sc_total > 0 and bad_total > 0:
+    if (
+        sc_passed == sc_total
+        and fire_passed == fire_total
+        and fire_total > 0
+        and bad_passed == bad_total
+        and sc_total > 0
+        and bad_total > 0
+    ):
         print("\nALL TESTS PASSED")
         return 0
 

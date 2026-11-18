@@ -91,6 +91,7 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
     lit_car_buttons: set[tuple[int, int]] = set()
     # lit_hall_calls: set of (floor, dir)
     lit_hall_calls: set[tuple[int, str]] = set()
+    fire_mode = False
 
     # Track which elevators answered which call while lit: (floor, dir) -> set of elevator_ids
     call_answering_elevators: dict[tuple[int, str], set[int]] = {}
@@ -127,7 +128,14 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
                 )
 
         # --- Button Light Events ---
-        if event == "light_on":
+        if event == "fire":
+            fire_mode = True
+            lit_car_buttons.clear()
+            lit_hall_calls.clear()
+            call_answering_elevators.clear()
+        elif event == "reset":
+            fire_mode = False
+        elif event == "light_on":
             button_type = entry.get("button")
             if button_type == "press":
                 elev = int(entry["elevator"])
@@ -176,7 +184,7 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
                 # at that floor at the same time
                 matching_opens = door_opens_by_time_and_lift.get((t, elev), set())
                 valid_open = any(open_flr == flr for open_flr, _ in matching_opens)
-                if not valid_open or key not in lit_car_buttons:
+                if not fire_mode and (not valid_open or key not in lit_car_buttons):
                     violations.append(
                         Violation(
                             rule=7,
@@ -199,7 +207,7 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
                 # at that floor leaving in that direction
                 matching_floor_opens = door_opens_by_time_and_floor.get((t, flr), set())
                 valid_open = any(open_dir == direction for _, open_dir in matching_floor_opens)
-                if not valid_open or call_key not in lit_hall_calls:
+                if not fire_mode and (not valid_open or call_key not in lit_hall_calls):
                     violations.append(
                         Violation(
                             rule=7,
@@ -239,7 +247,7 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
             motion_dir = "up" if flr > old_floor else ("down" if flr < old_floor else old_dir)
             incoming_dir = old_dir if old_dir in ("up", "down") else motion_dir
 
-            if incoming_dir == "up" and direction == "down":
+            if not fire_mode and incoming_dir == "up" and direction == "down":
                 # Check for lit buttons or calls above
                 car_above = [f for e, f in lit_car_buttons if e == elev and f > flr]
                 if car_above:
@@ -270,7 +278,7 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
                                 ),
                             )
                         )
-            elif incoming_dir == "down" and direction == "up":
+            elif not fire_mode and incoming_dir == "down" and direction == "up":
                 car_below = [f for e, f in lit_car_buttons if e == elev and f < flr]
                 if car_below:
                     violations.append(
@@ -311,7 +319,7 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
 
             # Check Rule 4 on door_open direction changes as well
             old_dir = elevator_dir[elev]
-            if old_dir == "up" and direction == "down":
+            if not fire_mode and old_dir == "up" and direction == "down":
                 car_above = [f for e, f in lit_car_buttons if e == elev and f > flr]
                 if car_above:
                     violations.append(
@@ -341,7 +349,7 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
                                 ),
                             )
                         )
-            elif old_dir == "down" and direction == "up":
+            elif not fire_mode and old_dir == "down" and direction == "up":
                 car_below = [f for e, f in lit_car_buttons if e == elev and f < flr]
                 if car_below:
                     violations.append(
@@ -378,7 +386,7 @@ def check_log(scenario_data: dict[str, Any], log_lines: list[str]) -> list[Viola
             has_matching_call = (flr, direction) in lit_hall_calls
             is_idle = direction == "idle"
 
-            if not (has_lit_car_button or has_matching_call or is_idle):
+            if not fire_mode and not (has_lit_car_button or has_matching_call or is_idle):
                 violations.append(
                     Violation(
                         rule=5,
