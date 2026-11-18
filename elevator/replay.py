@@ -31,9 +31,10 @@ def run_scenario(scenario_path: Path, output_path: Path | None = None) -> list[d
         scenario_data = json.load(f)
 
     floors = int(scenario_data["floors"])
+    lowest = int(scenario_data.get("lowest", 0))
     elevators = int(scenario_data["elevators"])
 
-    sim = Simulation(floors=floors, elevators=elevators)
+    sim = Simulation(floors=floors, elevators=elevators, lowest=lowest)
     sim.load_scenario(scenario_data)
     log_entries = sim.run()
 

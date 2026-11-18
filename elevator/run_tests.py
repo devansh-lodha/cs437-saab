@@ -43,8 +43,9 @@ def test_scenarios(scenarios_dir: Path) -> tuple[int, int]:
             sc_data = json.load(f)
 
         floors = int(sc_data["floors"])
+        lowest = int(sc_data.get("lowest", 0))
         elevators = int(sc_data["elevators"])
-        sim = Simulation(floors=floors, elevators=elevators)
+        sim = Simulation(floors=floors, elevators=elevators, lowest=lowest)
         sim.load_scenario(sc_data)
         log_entries = sim.run()
 
@@ -105,6 +106,49 @@ def test_bad_logs(bad_logs_dir: Path) -> tuple[int, int]:
     return passed, total
 
 
+def test_basement_unit() -> tuple[int, int]:
+    """Explicitly verify basement floor bounds, starting floor, and out-of-bounds rule checks."""
+    print("\n=== Verifying Basement Unit Tests ===")
+    passed = 0
+    total = 3
+
+    # Test 1: Elevator Cabin initializes at ground floor 0 and respects lowest/top floors
+    sim = Simulation(floors=10, elevators=1, lowest=-2)
+    if sim.lowest == -2 and sim.top_floor == 7 and sim.cabins[0].current_floor == 0:
+        passed += 1
+        print("  PASS: Simulation initializes lowest=-2, top=7, lift at floor 0")
+    else:
+        print("  FAIL: Simulation initialization incorrect")
+
+    # Test 2: Invalid floor in basement log is caught by check_log
+    bad_sc = {"floors": 10, "lowest": -2, "elevators": 1}
+    bad_log = [json.dumps({"t": 1.0, "elevator": 0, "floor": -3, "dir": "idle", "event": "arrive"})]
+    violations = check_log(bad_sc, bad_log)
+    if any(v.rule == 2 for v in violations):
+        passed += 1
+        print("  PASS: Rule 2 correctly caught floor -3 out of bounds for lowest=-2")
+    else:
+        print("  FAIL: Rule 2 did not catch floor -3 out of bounds")
+
+    # Test 3: Down call at lowest floor is dropped/ignored safely
+    call_sc = {
+        "floors": 5,
+        "lowest": -2,
+        "elevators": 1,
+        "events": [{"t": 0, "type": "call", "floor": -2, "dir": "down"}],
+    }
+    sim = Simulation(floors=5, elevators=1, lowest=-2)
+    sim.load_scenario(call_sc)
+    logs = sim.run()
+    if len(logs) == 0:
+        passed += 1
+        print("  PASS: Invalid DOWN call at lowest floor (-2) was dropped safely")
+    else:
+        print("  FAIL: Invalid DOWN call at lowest floor was not dropped")
+
+    return passed, total
+
+
 def main() -> int:
     """Run all test suites and exit with appropriate status code."""
     scenarios_dir = _elevator_dir / "scenarios"
@@ -112,12 +156,20 @@ def main() -> int:
 
     sc_passed, sc_total = test_scenarios(scenarios_dir)
     bad_passed, bad_total = test_bad_logs(bad_logs_dir)
+    b_passed, b_total = test_basement_unit()
 
     print("\n=== Test Summary ===")
     print(f"Scenarios: {sc_passed}/{sc_total} passed")
     print(f"Bad logs caught: {bad_passed}/{bad_total} caught")
+    print(f"Basement unit tests: {b_passed}/{b_total} passed")
 
-    if sc_passed == sc_total and bad_passed == bad_total and sc_total > 0 and bad_total > 0:
+    if (
+        sc_passed == sc_total
+        and bad_passed == bad_total
+        and b_passed == b_total
+        and sc_total > 0
+        and bad_total > 0
+    ):
         print("\nALL TESTS PASSED")
         return 0
 

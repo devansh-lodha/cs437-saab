@@ -1,0 +1,12 @@
+{
+  "description": "Tests basement floor handling with lowest=-2, starting at floor 0, descending to -2, and serving basement hall calls.",
+  "lowest": -2,
+  "floors": 10,
+  "elevators": 1,
+  "events": [
+    {"t": 0, "type": "call", "floor": -2, "dir": "up"},
+    {"t": 1, "type": "press", "elevator": 0, "floor": -1},
+    {"t": 15, "type": "call", "floor": 0, "dir": "down"},
+    {"t": 20, "type": "press", "elevator": 0, "floor": 5}
+  ]
+}

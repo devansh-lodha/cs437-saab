@@ -69,7 +69,7 @@ class Dispatcher:
 
             # target_dir is UP, but target_floor < cabin.current_floor
             # Must go up to highest, down to lowest, and back up
-            lowest_stop = cabin.get_lowest_target(fallback=0)
+            lowest_stop = cabin.get_lowest_target(fallback=cabin.lowest_floor)
             down_dist = max(0, highest_stop - lowest_stop)
             return_dist = max(0, target_floor - lowest_stop)
             return (
@@ -104,7 +104,7 @@ class Dispatcher:
                 )
 
             # target_dir is DOWN, but target_floor > cabin.current_floor
-            highest_stop = cabin.get_highest_target(fallback=cabin.total_floors - 1)
+            highest_stop = cabin.get_highest_target(fallback=cabin.top_floor)
             up_dist = max(0, highest_stop - lowest_stop)
             return_dist = max(0, highest_stop - target_floor)
             return (
